@@ -188,10 +188,9 @@ jobs:
           generate_release_notes: true
           draft: false
 
-      # Paclite serves packages.gentility.ai. The action is vendored from
-      # level4/paclite contrib/paclite-publish (that repo is private).
+      # Paclite serves packages.gentility.ai.
       - name: Publish .deb packages to Paclite
-        uses: ./.github/actions/paclite-publish
+        uses: xlabs-hq/paclite-publish@80e19688c2322506b0dcde5820e3d819fcf00082 # v1.1.0
         with:
           repo: jtippett/agent
           token: ${{ secrets.PACLITE_TOKEN }}

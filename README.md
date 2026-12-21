@@ -15,7 +15,7 @@ A lightweight daemon that connects your servers and computers to Gentility AI.
 ## Supported Platforms
 
 - **Linux AMD64** (x86_64) - Primary support with static binaries
-- **Linux ARM64** - Coming soon
+- **Linux ARM64** (aarch64) - Static binaries, same packages as AMD64
 - **macOS** (Intel and Apple Silicon) - Homebrew support
 
 Tested on Ubuntu 20.04+, Debian 11+, CentOS 8+, and other modern Linux distributions.
@@ -47,8 +47,9 @@ sudo apt install gentility-agent
 Download and install the latest package directly:
 
 ```bash
-# Download the latest package
-wget https://github.com/gentility-ai/agent/releases/download/v1.1.1/gentility-agent_1.3.0_amd64.deb
+# Download a release package: pick the version from
+# https://github.com/gentility-ai/agent/releases and amd64 or arm64
+wget https://github.com/gentility-ai/agent/releases/download/v1.3.0/gentility-agent_1.3.0_amd64.deb
 
 # Install the package
 sudo dpkg -i gentility-agent_1.3.0_amd64.deb
@@ -62,8 +63,7 @@ sudo apt-get install -f
 Install via the Gentility Homebrew tap:
 
 ```bash
-brew tap gentility-ai/agent
-brew install gentility-agent
+brew install gentility-ai/agent/gentility-agent
 ```
 
 ### Option 4: Build from Source
