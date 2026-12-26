@@ -7,7 +7,6 @@ Internal build and release notes for the Gentility AI Agent.
 - [Crystal](https://crystal-lang.org/install/) >= 1.0.0
 - [Just](https://github.com/casey/just)
 - [nfpm](https://nfpm.goreleaser.com/) for DEB/RPM packaging
-- [aptly](https://www.aptly.info/) and GPG for the package repository workflow
 
 ## Environment Setup
 
@@ -72,41 +71,9 @@ just build-local-x86_64
 
 Local build targets are for development and manual verification. Release artifacts are produced in CI.
 
-## Package Repository Workflow
+## Package Repository
 
-GitHub Actions is now the build source for release artifacts. If you need to publish the APT repository locally, first download the `.deb` package you want to publish into `./packages/`.
-
-```bash
-# One-time local repo setup
-just install-tools
-just repo-init
-just repo-create
-
-# Add a GitHub-built package
-just repo-add-amd64
-# or a specific file:
-just repo-add-package packages/gentility-agent_<version>_amd64.deb
-
-# Publish locally and test
-just repo-publish-local
-just test-repo
-just validate-package
-```
-
-For DigitalOcean Spaces publishing:
-
-```bash
-just repo-publish-s3
-# or, after a package has already been added:
-just repo-update-s3
-```
-
-For the package server deployment helpers:
-
-```bash
-just deploy-packages
-just setup-server
-```
+CI publishes the `.deb`s when a `v*` tag is pushed. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Troubleshooting
 
@@ -114,12 +81,6 @@ just setup-server
 
 - Ensure dependencies are installed: `just install-deps`
 - Verify signing keys: `gpg --list-secret-keys`
-
-### Repository Issues
-
-- Test the generated repo locally: `just test-repo`
-- Verify signatures: `just validate-package`
-- Inspect aptly state: `aptly -config=configs/aptly.conf repo show gentility-main`
 
 ## License
 

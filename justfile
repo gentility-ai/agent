@@ -89,15 +89,17 @@ verify-release-version:
     fi
     echo "✅ All release artifacts contain v${expected}"
 
-# Chains fetch-release -> verify-release-version -> repo-add-all ->
-# deploy-packages. Refreshes CI artifacts, asserts the binary version
-# matches VERSION, adds every arch to the aptly repo, rsyncs ./public/
-# to packages.gentility.ai via ansible, and reloads nginx. Expects the
-# GitHub Release to already exist and SSH access to the packages server.
-# End-to-end publish of the current VERSION to packages.gentility.ai
-publish: fetch-release verify-release-version repo-add-all deploy-packages
-    @echo ""
-    @echo "✅ v{{version}} published to https://packages.gentility.ai"
+# There is no manual publish step. CI publishes the .debs to Paclite, which
+# serves packages.gentility.ai, when a v* tag is pushed. The recipes that push
+# to the old server only stop here, so nobody mistakes them for a release.
+# Explain how packages reach packages.gentility.ai
+publish: _old-server-retired
+
+[private]
+_old-server-retired:
+    @echo "packages.gentility.ai is served by Paclite since 2026-12-23, not by the old aptly server."
+    @echo "Releases are published by CI: run 'just release', or re-run the failed jobs of the tag's workflow."
+    @exit 1
 
 # Add specific package to aptly repository
 repo-add-package package_file repo_name="gentility-main":
@@ -383,14 +385,14 @@ release type="patch":
     just verify-release-version
 
     echo ""
-    echo "✅ Release v${current_version} built and fetched."
+    echo "✅ Release v${current_version} built, published and fetched."
     echo ""
     echo "📊 Release Summary:"
     echo "  Version: ${current_version}"
     echo "  Git tag: v${current_version}"
     echo "  Artifacts: ./packages/"
     echo ""
-    echo "Next step: 'just publish' to deploy to packages.gentility.ai"
+    echo "CI has published the .debs to https://packages.gentility.ai (served by Paclite)."
 
 # Clean build artifacts
 clean:
@@ -499,7 +501,7 @@ info:
     @ls -lh packages/{{binary_name}}_{{version}}_*.deb 2>/dev/null || echo "  No packages built yet"
 
 # Deploy packages with Ansible
-deploy-packages: (repo-publish-local)
+deploy-packages: _old-server-retired (repo-publish-local)
     @echo "Deploying packages to packages.gentility.ai..."
     @which ansible-playbook >/dev/null || (echo "Please install Ansible first: pip install ansible"; exit 1)
     ansible-playbook -i ansible/inventory/hosts.yml ansible/playbooks/deploy-packages.yml
@@ -510,7 +512,7 @@ deploy-s3: (repo-update-s3)
     @echo "Repository available at your S3 endpoint"
 
 # Setup server with Ansible
-setup-server:
+setup-server: _old-server-retired
     @echo "Setting up packages.gentility.ai server with Ansible..."
     @which ansible-playbook >/dev/null || (echo "Please install Ansible first: pip install ansible"; exit 1)
     ansible-playbook -i ansible/inventory/hosts.yml ansible/playbooks/setup-server.yml
