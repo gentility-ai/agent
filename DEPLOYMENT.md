@@ -1,75 +1,22 @@
 # Gentility AI Agent - Deployment Guide
 
-This repo still supports package publishing, but the current surface is narrower than the historical docs implied. This guide covers the workflows that still exist in the repository today.
+Releases are cut with `just release`. Everything after that happens in CI.
 
-## Current Deployment Surfaces
+## How a release reaches users
 
-1. GitHub Actions builds release artifacts from `.github/workflows/build.yml`.
-2. `just release` is the local version/tag workflow.
-3. `aptly` plus `nfpm` powers the local package repository flow.
-4. `ansible/` contains the remaining package-server helpers.
+1. `just release` bumps the version, commits, tags and pushes.
+2. `.github/workflows/build.yml` builds the Linux (amd64, arm64) and macOS (arm64) artifacts and creates the GitHub release.
+3. The same job publishes both `.deb`s to [Paclite](https://paclite.dev/jtippett/agent), which signs the repository and serves it at `https://packages.gentility.ai`.
 
-## Prerequisites
+There is no manual publish step. If the release job fails, re-run its failed jobs from the Actions page.
 
-- GPG key for package signing
-- `aptly`
-- `nfpm`
-- `ansible` only if you use the package-server playbooks
-- Optional `.env` values for:
-  - `GPG_KEY_ID`
-  - `DO_ACCESS_KEY`
-  - `DO_SECRET_KEY`
+Paclite redirects package downloads to Cloudflare R2, so a machine with restricted outgoing traffic must allow both `packages.gentility.ai` and `f0b1a6eeefd1ff3b7bccc4742bab0063.r2.cloudflarestorage.com`.
 
-## Local Package Repository Flow
+The Homebrew formula in [`gentility-ai/homebrew-agent`](https://github.com/gentility-ai/homebrew-agent) is updated by hand after a release.
 
-GitHub Actions is now the build source for release artifacts. Start by downloading the `.deb` file you want to publish into `./packages/`.
+## The old package server
 
-```bash
-just install-tools
-just repo-init
-just repo-create
-just repo-add-amd64
-# or:
-just repo-add-package packages/gentility-agent_<version>_amd64.deb
-just repo-publish-local
-just test-repo
-just validate-package
-```
-
-That flow produces a local APT repository under `public/`.
-
-## DigitalOcean Spaces Publishing
-
-If you still publish the repository to Spaces:
-
-```bash
-just repo-publish-s3
-```
-
-For updating an existing published repo after adding a package:
-
-```bash
-just repo-update-s3
-```
-
-The `justfile` expects the Spaces credentials in `.env`.
-
-## Package Server Helpers
-
-The remaining server automation lives here:
-
-- `ansible/playbooks/setup-server.yml`
-- `ansible/playbooks/deploy-packages.yml`
-- `ansible/inventory/hosts.yml`
-- `configs/aptly.conf`
-- `configs/aptly-s3.conf`
-
-Use the helpers only if that package server is still part of your deployment:
-
-```bash
-just setup-server
-just deploy-packages
-```
+Until 2026-12-23 the repository was built with aptly and served from our own server. That server still runs as a fallback, but nothing points at it. Its files (`ansible/`, `configs/aptly*.conf` and the `repo-*` recipes) stay in this repo until it is retired. `just publish`, `just deploy-packages` and `just setup-server` stop with an explanation.
 
 ## GitHub Releases
 
@@ -109,18 +56,8 @@ brew install gentility-agent
 ## Troubleshooting
 
 ```bash
-# Inspect aptly repo state
-just repo-show
-
-# Verify signatures in the generated repo
-just validate-package
-
-# Serve the local repo for manual testing
-just test-repo
+# What the repository offers now
+curl -s https://packages.gentility.ai/debian/dists/stable/main/binary-amd64/Packages | grep ^Version
 ```
 
-If repository publishing fails, check:
-
-- GPG key availability: `gpg --list-secret-keys`
-- `aptly` config in `configs/aptly.conf`
-- Spaces credentials in `.env`
+If a new version is missing, look at the "Publish .deb packages to Paclite" step of the tag's workflow run. It needs the `PACLITE_TOKEN` Actions secret.
